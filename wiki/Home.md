@@ -1,11 +1,14 @@
-# Learn Rust
+# learn-rust — Ghost-bus log analyser
 
-I use this repository as my learning and showcase space for Rust: small programs, notes, and experiments as I work through the language.
+Day 1 of the learn-repo sample-app series (2026-12-17).
 
-## Status
+A Rust CLI that parses Dublin Bus FOI-style trip logs (CSV/JSON), flags
+lost-kilometre breach days, and ranks routes worst-first.
 
-Planned — this repository is a placeholder with standard scaffolding only. No code yet.
+- Run: `cargo run -- data/sample.csv`
+- Tests: `cargo test` (5 unit + 3 integration)
+- Pages: [Ideas](Ideas), [AI-Lessons-Learned](AI-Lessons-Learned),
+  [Build-Log](Build-Log)
 
-## Pages
-
-- [AI Lessons Learned](AI-Lessons-Learned)
+> Note: these pages are maintained as sources in the repo's `wiki/` folder
+> and published to the GitHub wiki from there.
