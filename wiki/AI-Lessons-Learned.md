@@ -7,9 +7,10 @@ What the AI got wrong, and what Rust taught:
    rustup (minimal profile) took seconds and unblocked real test runs —
    never ship Rust that has not been compiled.
 2. **f64 has no `Ord`.** The first instinct, `sort_by(|a, b| b.lost_pct.cmp(&a.lost_pct))`,
-   does not compile: floats are only `PartialOrd` (NaN). The idiomatic fix
-   is `partial_cmp(...).unwrap_or(Ordering::Equal)`. Rust forces you to
-   decide what NaN means instead of silently mis-sorting.
+   does not compile: floats are only `PartialOrd` (NaN). The first working
+   version used `partial_cmp(...).unwrap_or(Ordering::Equal)`, but that makes
+   NaN compare equal to every number, which is not a consistent ordering.
+   The analyser now rejects non-finite distances and uses `total_cmp` for sorting.
 3. **Borrowed map keys.** Aggregating into `BTreeMap<&str, RouteSummary>`
    avoids cloning every route string, but the summary struct still owns its
    own `route: String` for the report — mixing borrowed keys with owned
@@ -25,4 +26,12 @@ What the AI got wrong, and what Rust taught:
    one bad row (operated > scheduled) cannot mask real losses in totals —
    a domain decision the type system will not make for you.
 7. **Serde defaults.** `#[serde(default)]` on `cancelled_trips` lets older
-   extracts without that column still parse — schema evolution for free.
+   extracts without that column still parse. It does not accept malformed
+   values in a field that is present.
+8. **Test the boundary, not just the happy path.** The original suite passed,
+   but a review run with `--threshold-km NaN` produced a JSON `null` threshold
+   and no breaches. Two valid cancellation counts also overflowed when added
+   as `u32`. Rust's types guaranteed the shape of each value, not that it
+   satisfied the app's domain rules or would still fit after aggregation.
+   Add a failing input to the test suite before treating a green build as
+   evidence that those boundaries are safe.

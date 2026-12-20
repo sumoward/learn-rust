@@ -4,7 +4,7 @@ A small, finished Rust CLI built as a learning project: it parses Dublin Bus
 FOI-style trip logs (CSV or JSON), flags days where lost kilometres breach a
 threshold, and emits a ranked report of the worst-performing routes.
 
-This is Day 1 of a one-sample-app-per-day series across my `learn-*` repos.
+This is part of a one-sample-app-per-day series across my `learn-*` repos.
 The use case is real — I have spent about a year pursuing Dublin Bus
 Route 14 "ghost buses" through FOI requests — so the sample data is shaped
 like the extracts that campaign produces (route, scheduled km, operated km,
@@ -12,11 +12,23 @@ cancelled trips). The bundled sample data is illustrative, not official.
 
 ## Run it
 
+Install stable Rust with [rustup](https://rustup.rs/), then run these from
+the repository root:
+
 ```bash
 cargo run -- data/sample.csv
 cargo run -- data/sample.csv --threshold-km 25 --top 5
 cargo run -- data/sample.json --format json
-cargo test
+```
+
+For the same checks as [CI](.github/workflows/ci.yml):
+
+```bash
+rustup component add rustfmt clippy
+cargo fmt --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo build --locked
+cargo test --locked
 ```
 
 ## Terminal demo
@@ -40,15 +52,29 @@ Worst breach days (top 4):
 
 ## Input format
 
-CSV with a header row, or a JSON array of objects:
+UTF-8 CSV with a header row, or a UTF-8 JSON array of objects. Each row
+represents one day for one route; the analyser counts rows, so pre-aggregate
+or deduplicate the data if it contains multiple rows for the same route and date.
 
 ```csv
 date,route,scheduled_km,operated_km,cancelled_trips
 2026-11-02,14,512.0,431.5,7
 ```
 
-`cancelled_trips` is optional. Format is auto-detected from the first
-non-whitespace character.
+Use `YYYY-MM-DD` dates and text route IDs (including quoted route IDs in JSON,
+e.g. `"14"`). The analyser uses dates and route IDs as labels without calendar
+validation. Omit the `cancelled_trips` column or JSON key to default to zero.
+Format is auto-detected from the first non-whitespace character after an optional
+UTF-8 byte order mark. The tool reads the whole file into memory.
+
+Distances and `--threshold-km` must be finite and non-negative. A breach is
+strictly greater than the threshold (default: 50 km). If operated distance
+exceeds scheduled distance, that row counts as zero lost km; it does not cancel
+out losses on other days. Routes rank by total lost km divided by total
+scheduled km, not by an average of the daily percentages. A route with zero
+scheduled km reports 0% lost. `--top` affects only the text list of breach
+details (0 hides it); JSON always includes every breach. The JSON fixture is a
+smaller extract of the CSV sample.
 
 ## What this demonstrates (Rust)
 
@@ -56,15 +82,17 @@ non-whitespace character.
   aggregation keys borrow route strings (`BTreeMap<&str, …>`) instead of
   cloning them.
 - **Error types** — one `AnalyseError` enum with `Display`,
-  `std::error::Error` and `From` impls so `?` composes csv/serde errors.
+  `std::error::Error` and `From` impls so `?` propagates and converts
+  csv/serde errors.
 - **Derive macros** — `clap` (CLI), `serde` (CSV/JSON in, JSON report out).
-- **Iterators** — filter/map/sum chains and `sort_by` with `partial_cmp`
-  (f64 has no total `Ord`).
+- **Iterators** — filter/map/sum chains and `sort_by` with `f64::total_cmp`
+  for an explicit float ordering.
 - **Lib/bin split** — logic in `src/lib.rs`, I/O shell in `src/main.rs`,
   unit tests beside the code plus integration tests in `tests/`.
 
-See the wiki for extension ideas and AI lessons learned. Wiki page sources
-live in [`wiki/`](wiki/) in this repo.
+Start with the [wiki learning notes](wiki/Learning-Notes.md) for a guided
+walkthrough for JavaScript, Java, Python and Ruby developers, or see the
+[AI lessons learned](wiki/AI-Lessons-Learned.md) and [extension ideas](wiki/Ideas.md).
 
 ## Community
 
