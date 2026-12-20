@@ -1,0 +1,7 @@
+* [Home](Home)
+* [Setup and build](Setup-and-Build)
+* [Topics and structure](Topics-and-Structure)
+* [Learning notes](Learning-Notes)
+* [AI lessons learned](AI-Lessons-Learned)
+* [Ideas](Ideas)
+* [Build log](Build-Log)
