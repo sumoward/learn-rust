@@ -8,7 +8,7 @@
   present on the build machine.
 - Built `ghost-bus-analyser`: `src/lib.rs` (parse CSV/JSON, aggregate by
   route, flag breaches, format report), `src/main.rs` (clap CLI),
-  sample data in `data/`. CI workflow is ready at `docs/github-actions-ci.yml` but could not be pushed to `.github/workflows/` — the GitHub App lacks the workflows permission (403 on tree creation); move it into place from a signed-in session to enable CI.
+  sample data in `data/`. The initial CI draft was staged outside the workflow directory.
 - Tests: 5 unit + 3 integration, all passing. Demo run on sample data
   ranks Route 14 worst (13.5% lost, 4 breach days).
 - Community standards: README rewritten, `ACCESSIBILITY.md` added (the one
@@ -20,3 +20,10 @@
 - About description/topics and default-branch rename (master → main) are
   not exposed by the connector; flagged for the community-standards job /
   manual pass.
+
+## Follow-up review
+
+- Moved CI into `.github/workflows/ci.yml` with format, lint, build and test checks.
+- Added explicit numeric validation and verified how output behaves with
+  malformed data and failed writes. Added a Rust walkthrough for readers
+  coming from JavaScript, Java, Python or Ruby.
