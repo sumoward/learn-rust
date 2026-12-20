@@ -3,6 +3,7 @@
 use clap::{Parser, ValueEnum};
 use ghost_bus_analyser::{analyse, format_report, parse_auto};
 use std::fs;
+use std::io::{self, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -20,10 +21,10 @@ struct Args {
     input: PathBuf,
 
     /// A day counts as a breach when lost km exceeds this threshold
-    #[arg(long, default_value_t = 50.0)]
+    #[arg(long, default_value_t = 50.0, allow_negative_numbers = true)]
     threshold_km: f64,
 
-    /// How many worst breach days to list
+    /// How many worst breach days to list in text output
     #[arg(long, default_value_t = 10)]
     top: usize,
 
@@ -52,16 +53,30 @@ fn main() -> ExitCode {
         }
     };
 
-    let report = analyse(&records, args.threshold_km);
-    match args.format {
-        OutputFormat::Text => print!("{}", format_report(&report, args.top)),
+    let report = match analyse(&records, args.threshold_km) {
+        Ok(report) => report,
+        Err(e) => {
+            eprintln!("error: {e}");
+            return ExitCode::FAILURE;
+        }
+    };
+    let mut stdout = io::stdout().lock();
+    let written = match args.format {
+        OutputFormat::Text => write!(stdout, "{}", format_report(&report, args.top)),
         OutputFormat::Json => match serde_json::to_string_pretty(&report) {
-            Ok(json) => println!("{json}"),
+            Ok(json) => writeln!(stdout, "{json}"),
             Err(e) => {
                 eprintln!("error: cannot serialise report: {e}");
                 return ExitCode::FAILURE;
             }
         },
+    };
+    match written.and_then(|()| stdout.flush()) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) if e.kind() == io::ErrorKind::BrokenPipe => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("error: cannot write report: {e}");
+            ExitCode::FAILURE
+        }
     }
-    ExitCode::SUCCESS
 }
